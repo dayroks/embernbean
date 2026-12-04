@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500&display=swap">
+<title>Ember & Bean — 3D кав’ярня</title>
+<style>
+:root{--bg:#120c08;--ink:#f6ead8;--mut:#c9b79c;--acc:#e0a458;--panel:rgba(22,14,9,.72);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{--bg:#120c08}}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font-family:Georgia,'Times New Roman',serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#ui{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+.top{display:flex;justify-content:space-between;align-items:center;padding:18px 24px}
+.logo{font-size:22px;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
+.lang button{pointer-events:auto;background:none;border:1px solid var(--mut);color:var(--ink);padding:6px 12px;cursor:pointer;font:inherit;font-size:13px}
+.lang button.on{background:var(--acc);color:#1a0f08;border-color:var(--acc)}
+#panel{pointer-events:auto;align-self:flex-start;margin:0 24px;max-width:380px;background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(224,164,88,.35);padding:22px 26px;transition:opacity .5s,transform .5s}
+#panel.h{opacity:0;transform:translateY(12px)}
+#panel small{color:var(--acc);letter-spacing:.2em;text-transform:uppercase;font-size:11px}
+#panel h2{margin:6px 0 10px;font-size:30px;font-weight:400}
+#panel p{margin:0;line-height:1.6;color:var(--mut);font-size:15px}
+.nav{display:flex;align-items:center;justify-content:center;gap:10px;padding:16px 12px 22px;flex-wrap:wrap}
+.nav button{pointer-events:auto;cursor:pointer;background:var(--panel);color:var(--ink);border:1px solid rgba(224,164,88,.4);font:inherit;padding:9px 14px;font-size:13px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.nav button.on{background:var(--acc);color:#1a0f08;border-color:var(--acc)}
+.arr{width:42px;font-size:18px!important}
+#load{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;color:var(--acc);letter-spacing:.2em;transition:opacity 1s;z-index:5}
+@media (max-width:640px){#panel{margin:0 12px;max-width:none;padding:16px 18px}#panel h2{font-size:24px}.nav button{padding:8px 10px;font-size:12px}.lab{display:none}}
+#ui{display:block;padding:0}
+.vig{position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,6,3,.8),rgba(10,6,3,0) 55%),linear-gradient(0deg,rgba(10,6,3,.6),transparent 40%),linear-gradient(180deg,rgba(10,6,3,.55),transparent 22%)}
+header{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:26px 44px 0}
+.logo{font-size:14px;letter-spacing:.34em;text-transform:uppercase;color:var(--ink);display:flex;align-items:center;gap:14px}
+.logo i{width:30px;height:1px;background:var(--acc)}
+.lang{display:flex;border:1px solid rgba(246,234,216,.25);border-radius:99px;padding:3px;pointer-events:auto}
+.lang button{border:0;border-radius:99px;padding:6px 15px;font-size:12px;letter-spacing:.14em;color:var(--mut);background:none}
+.lang button.on{background:var(--ink);color:#1a0f08}
+#panel{position:absolute;left:44px;bottom:48px;max-width:440px;margin:0;padding:0;background:none;border:0;backdrop-filter:none;-webkit-backdrop-filter:none}
+.cnt b{font-size:64px;font-weight:400;color:var(--acc);line-height:1}
+.cnt span{color:var(--mut);margin-left:10px;font-size:13px;letter-spacing:.24em}
+#panel small{display:block;margin-top:18px;color:var(--mut)}
+#panel h2{font-size:clamp(34px,5vw,58px);line-height:1.05;margin:8px 0 16px}
+#panel p{font-size:16px;line-height:1.65;color:#e4d4bb}
+.ctl{display:flex;gap:10px;margin-top:26px}
+.arr{pointer-events:auto;width:50px;height:50px;border-radius:50%;background:transparent;border:1px solid rgba(246,234,216,.4);color:var(--ink);cursor:pointer;font-size:18px;padding:0;transition:.25s}
+.arr:hover{background:var(--acc);border-color:var(--acc);color:#1a0f08}
+#dots{position:absolute;right:44px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:20px;align-items:flex-end}
+#dots button{pointer-events:auto;background:none;border:0;color:var(--mut);display:flex;align-items:center;gap:12px;cursor:pointer;font:inherit;font-size:12px;letter-spacing:.2em;text-transform:uppercase;padding:0;opacity:.6;transition:.3s}
+#dots button i{width:14px;height:1px;background:currentColor;transition:.3s}
+#dots button.on{opacity:1;color:var(--acc)}
+#dots button.on i{width:40px}
+#dots button:hover{opacity:1}
+@media (max-width:640px){header{padding:18px 16px 0}#panel{left:16px;right:16px;bottom:28px}#dots{right:16px;left:16px;top:72px;transform:none;flex-direction:row;gap:6px}#dots button{flex:1;padding:12px 0}#dots button .l{display:none}#dots button i,#dots button.on i{width:100%;height:2px}.cnt b{font-size:44px}#panel p{font-size:15px}}
+body{font-family:'Inter',system-ui,sans-serif}
+#panel h2,.cnt b,.logo,#load{font-family:'Cormorant Garamond',Georgia,serif}
+#panel h2{font-size:clamp(42px,6vw,76px);font-weight:600;line-height:1}
+.cnt b{font-size:84px;font-weight:500}
+.logo{font-size:17px;font-weight:600}
+#panel p{font-size:15px;max-width:400px}
+#panel small,#dots button,.lang button{font-family:'Inter',system-ui,sans-serif}
+.vig{background:radial-gradient(ellipse at 50% 50%,transparent 45%,rgba(8,4,2,.55)),linear-gradient(90deg,rgba(10,6,3,.82),rgba(10,6,3,0) 55%),linear-gradient(0deg,rgba(10,6,3,.6),transparent 40%),linear-gradient(180deg,rgba(10,6,3,.55),transparent 22%)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chips span{border:1px solid rgba(224,164,88,.45);color:var(--acc);border-radius:99px;padding:5px 13px;font-size:12px;letter-spacing:.05em;background:rgba(224,164,88,.08)}
+#panel>*{transition:opacity .6s,transform .6s}
+#panel.h>*{opacity:0;transform:translateY(14px)}
+#panel.h{transform:none}
+@media (max-width:640px){.cnt b{font-size:52px}#panel h2{font-size:40px}.chips{margin-top:12px}}
+</style></head><body>
+<div id="load">EMBER & BEAN…</div>
+<div id="ui"><div class="vig"></div>
+ <header><div class="logo"><i></i>Ember &amp; Bean</div><div class="lang"><button data-l="uk" class="on">UA</button><button data-l="en">EN</button></div></header>
+ <nav id="dots"></nav>
+ <section id="panel"><div class="cnt"><b id="cn">01</b><span>/ 06</span></div><small id="pk"></small><h2 id="pt"></h2><p id="pp"></p><div class="chips" id="ch"></div><div class="ctl"><button class="arr" id="prev">←</button><button class="arr" id="next">→</button></div></section>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const T={uk:{
+ s:[["Ласкаво просимо","Ember & Bean","Невелика обсмажка та велика любов до кави. Заходьте всередину — ми обсмажуємо зерно щоранку просто за стійкою.","Вхід"],
+ ["Меню","Дошка дня","Еспресо, флет-вайт, фільтр і сезонні напої. Усе — на зерні нашого власного обсмаження. Ціни у гривнях.","Меню"],
+ ["Кавомашина","Серце бару","Двогрупна машина, ручний помел, 93 °C і 9 барів. Бариста налаштовує кожен шот під зерно дня.","Бар"],
+ ["Десерти","Свіжа випічка","Круасани, чізкейк, тістечка з фісташкою — щодня від місцевих пекарів, до 8:00 ранку.","Десерти"],
+ ["Наша історія","Затишний куточок","Диван, плед і книжки. Кав’ярню відкрили у 2019-му друзі, які просто хотіли місце для довгих розмов.","Історія"],
+ ["Контакти","Приходьте в гості","Рівне, вул. Соборна, 12 · щодня 8:00–21:00 · +380 00 000 00 00 · hello@emberbean.example","Контакти"]],
+ menu:["МЕНЮ","Еспресо","Флет-вайт","Капучино","Фільтр","Раф","Лате","Круасан"],cur:"грн"},
+en:{
+ s:[["Welcome","Ember & Bean","A small roastery with a big love for coffee. Step inside — we roast fresh every morning right behind the bar.","Entrance"],
+ ["Menu","Today’s board","Espresso, flat white, filter and seasonal drinks, all made with beans roasted in-house.","Menu"],
+ ["Espresso machine","The heart of the bar","Two-group machine, hand-dialed grind, 93 °C and 9 bar. Our baristas tune every shot to the bean of the day.","Bar"],
+ ["Desserts","Fresh pastry","Croissants, cheesecake and pistachio tarts from local bakers, delivered daily before 8 am.","Pastry"],
+ ["Our story","The cozy corner","A sofa, a blanket and books. Opened in 2019 by friends who just wanted a place for long conversations.","Story"],
+ ["Contact","Come visit","12 Soborna St, Rivne · daily 8:00–21:00 · +380 00 000 00 00 · hello@emberbean.example","Contact"]],
+ menu:["MENU","Espresso","Flat white","Cappuccino","Filter","Raf","Latte","Croissant"],cur:"UAH"}};
+const CH={uk:[["Обсмажка щодня","Specialty","Wi-Fi"],["7 напоїв","Рослинне молоко","Фільтр"],["93 °C","9 барів","Ручний помел"],["Щоранку до 8:00","Веган","Без глютену"],["З 2019 року","Книжки","Пледи"],["Рівне","8:00–21:00","Щодня"]],en:[["Roasted daily","Specialty","Wi-Fi"],["7 drinks","Plant milk","Filter"],["93 °C","9 bar","Hand grind"],["Fresh by 8 am","Vegan","Gluten-free"],["Since 2019","Books","Blankets"],["Rivne","8:00–21:00","Daily"]]};
+let lang='uk',idx=0;
+const price=[45,70,75,60,85,80,65];
+// ---------- three ----------
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.3;R.outputEncoding=THREE.sRGBEncoding;document.body.prepend(R.domElement);
+const S=new THREE.Scene();S.background=new THREE.Color(0x120c08);S.fog=new THREE.Fog(0x1a110b,12,26);
+const C=new THREE.PerspectiveCamera(55,1,.1,60);
+function rs(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.fov=innerWidth<innerHeight?72:55;C.updateProjectionMatrix()}addEventListener('resize',rs);rs();
+// env map for reflections
+{const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,0,128);gr.addColorStop(0,'#ffe6bf');gr.addColorStop(.5,'#8a6a48');gr.addColorStop(1,'#2a1a10');g.fillStyle=gr;g.fillRect(0,0,256,128);g.fillStyle='#fff';g.fillRect(40,20,30,40);g.fillRect(150,25,50,35);
+const t=new THREE.CanvasTexture(c);t.mapping=THREE.EquirectangularReflectionMapping;t.encoding=THREE.sRGBEncoding;const p=new THREE.PMREMGenerator(R);S.environment=p.fromEquirectangular(t).texture}
+// procedural textures
+function tex(w,h,fn,rx=1,ry=1){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=8;t.encoding=THREE.sRGBEncoding;return t}
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const woodT=tex(1024,1024,(g,w,h)=>{const n=8,pw=w/n;for(let i=0;i<n;i++){const l=rnd(38,52);g.fillStyle=`hsl(${rnd(22,30)},${rnd(45,55)}%,${l}%)`;g.fillRect(i*pw,0,pw-2,h);for(let k=0;k<70;k++){g.strokeStyle=`hsla(25,40%,${l-14}%,${rnd(.1,.3)})`;g.lineWidth=rnd(.5,1.6);const x=i*pw+rnd(2,pw-4);g.beginPath();g.moveTo(x,0);g.bezierCurveTo(x+rnd(-6,6),h*.3,x+rnd(-6,6),h*.6,x+rnd(-4,4),h);g.stroke()}g.fillStyle='rgba(0,0,0,.55)';g.fillRect(i*pw+pw-2,0,2,h);for(let y=rnd(0,300);y<h;y+=rnd(300,500)){g.fillRect(i*pw,y,pw,2)}}},4,3);
+const brickT=tex(1024,512,(g,w,h)=>{g.fillStyle='#3a2a22';g.fillRect(0,0,w,h);const bw=128,bh=48;for(let r=0;r*bh<h;r++)for(let c=-1;c<w/bw+1;c++){const x=c*bw+(r%2)*bw/2;g.fillStyle=`hsl(${rnd(8,18)},${rnd(40,55)}%,${rnd(26,38)}%)`;g.fillRect(x+3,r*bh+3,bw-6,bh-6);for(let k=0;k<30;k++){g.fillStyle=`rgba(0,0,0,${rnd(.04,.15)})`;g.fillRect(x+rnd(0,bw),r*bh+rnd(0,bh),rnd(2,8),rnd(2,5))}}},3,2);
+const tileT=tex(512,512,(g,w,h)=>{const n=8,s=w/n;for(let i=0;i<n;i++)for(let j=0;j<n;j++){g.fillStyle=`hsl(165,${rnd(25,32)}%,${rnd(26,34)}%)`;g.fillRect(i*s+2,j*s+2,s-4,s-4);const gr=g.createLinearGradient(i*s,j*s,i*s+s,j*s+s);gr.addColorStop(0,'rgba(255,255,255,.22)');gr.addColorStop(1,'rgba(0,0,0,.2)');g.fillStyle=gr;g.fillRect(i*s+2,j*s+2,s-4,s-4)}g.fillStyle='#d8cfc0';g.globalCompositeOperation='destination-over';g.fillRect(0,0,w,h)},5,1.2);
+const marbleT=tex(512,512,(g,w,h)=>{g.fillStyle='#ece7de';g.fillRect(0,0,w,h);for(let i=0;i<22;i++){g.strokeStyle=`rgba(90,85,80,${rnd(.08,.3)})`;g.lineWidth=rnd(.6,2.5);g.beginPath();let x=rnd(0,w),y=0;g.moveTo(x,y);while(y<h){x+=rnd(-30,30);y+=rnd(20,50);g.lineTo(x,y)}g.stroke()}},2,1);
+const plaster=tex(256,256,(g,w,h)=>{g.fillStyle='#8c6d52';g.fillRect(0,0,w,h);for(let i=0;i<3000;i++){g.fillStyle=`rgba(${rnd(0,1)>.5?255:0},${rnd(0,1)>.5?255:0},0,.025)`;g.fillStyle=`rgba(${Math.random()>.5?255:40},${Math.random()>.5?220:30},150,.035)`;g.fillRect(rnd(0,w),rnd(0,h),rnd(1,4),rnd(1,4))}},3,2);
+const M=(o)=>new THREE.MeshStandardMaterial(o);
+const mWood=M({map:woodT,roughness:.55}),mDark=M({color:0x2b1c12,roughness:.5}),mChrome=M({color:0xdddddd,metalness:1,roughness:.18}),mBlack=M({color:0x151515,roughness:.35,metalness:.6}),mCream=M({color:0xf1e6d2,roughness:.4}),mLeaf=M({color:0x3d7a3c,roughness:.7}),mBrass=M({color:0xc99a4a,metalness:1,roughness:.3});
+function B(w,h,d,m,x,y,z,p=S){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o}
+function Cy(rt,rb,h,m,x,y,z,p=S,s=24){const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,s),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o}
+// room
+const fl=new THREE.Mesh(new THREE.PlaneGeometry(14,10),mWood);fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;S.add(fl);
+const mBrick=M({map:brickT,roughness:.9}),mPl=M({map:plaster,roughness:.95});
+mBrick.bumpMap=brickT;mBrick.bumpScale=3;mPl.bumpMap=plaster;mPl.bumpScale=.8;mWood.bumpMap=woodT;mWood.bumpScale=1;mWood.roughness=.42;
+function wall(w,h,x,y,z,ry,m){const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);o.position.set(x,y,z);o.rotation.y=ry;o.receiveShadow=true;S.add(o)}
+wall(14,3.8,0,1.9,-5,0,mBrick);wall(10,3.8,-7,1.9,0,Math.PI/2,mPl);wall(14,3.8,0,1.9,5,Math.PI,mPl);
+const ce=new THREE.Mesh(new THREE.PlaneGeometry(14,10),M({color:0x2a1c12,roughness:1}));ce.rotation.x=Math.PI/2;ce.position.y=3.8;S.add(ce);
+for(let i=-3;i<=3;i++)B(.22,.28,10,mDark,i*2,3.62,0); // beams
+// right wall with window
+const mT=M({map:tileT,roughness:.35});
+wall(10,3.8,7,1.9,0,-Math.PI/2,mPl);
+const win=new THREE.Mesh(new THREE.PlaneGeometry(3.6,2.2),new THREE.MeshBasicMaterial({color:0xffe2a8}));win.position.set(6.98,1.9,1.2);win.rotation.y=-Math.PI/2;S.add(win);
+B(.12,2.4,.12,mDark,6.95,1.9,-.62);B(.12,2.4,.12,mDark,6.95,1.9,3.02);B(.12,.12,3.8,mDark,6.95,3.05,1.2);B(.12,.12,3.8,mDark,6.95,.75,1.2);B(.1,.08,3.6,mDark,6.95,1.9,1.2);B(.1,2.2,.08,mDark,6.95,1.9,1.2);
+// back counter
+const cnt=new THREE.Group();S.add(cnt);
+B(7.6,1.0,.9,M({map:woodT.clone(),roughness:.5,color:0x9a6b45}),-.4,.5,-2.9,cnt);
+B(7.8,.08,1.05,M({map:marbleT,roughness:.12,metalness:.05}),-.4,1.04,-2.9,cnt);
+for(let i=0;i<8;i++)B(.8,.9,.04,mDark,-4.0+i*1,.5,-2.44,cnt);
+// tiled backsplash + shelves
+B(9,1.4,.1,mT,-.5,1.9,-4.9);
+for(let r=0;r<2;r++){B(8,.07,.35,mWood,-.5,1.6+r*.9,-4.7);for(let i=0;i<9;i++){const x=-4.2+i*.9;Cy(.07,.055,.13,mCream,x,1.7+r*.9,-4.7,S,16);if(i%3==0)Cy(.11,.11,.28,M({color:0xa87b4a,roughness:.3}),x+.35,1.78+r*.9,-4.7,S,16)}}
+// espresso machine
+const em=new THREE.Group();em.position.set(-1.3,1.08,-2.9);S.add(em);
+B(1.4,.55,.65,mChrome,0,.3,0,em);B(1.42,.06,.67,mBlack,0,.6,0,em);B(1.2,.12,.5,mBlack,0,.03,0,em);
+for(let i=0;i<2;i++){Cy(.09,.09,.08,mBlack,-.3+i*.6,.05,.4,em);B(.05,.05,.28,mBlack,-.3+i*.6,.38,.4,em);Cy(.045,.045,.1,mBrass,-.3+i*.6,.38,.32,em,12);const c=Cy(.05,.04,.07,mCream,-.3+i*.6,.14,.4,em,16)}
+for(let i=0;i<3;i++)Cy(.04,.04,.03,mBrass,-.5+i*.5,.45,.34,em,16).rotation.x=Math.PI/2;
+Cy(.03,.03,.5,mChrome,.9,.35,.1,em,12);B(.1,.03,.1,mBlack,.9,.62,.1,em);
+const gr=new THREE.Group();gr.position.set(.5,1.08,-2.85);S.add(gr);Cy(.18,.1,.38,mBlack,0,.2,0,gr);Cy(.2,.2,.04,mChrome,0,.42,0,gr);Cy(.12,.12,.12,M({color:0x3a1f10,roughness:.6}),0,.5,0,gr)
+// pastry case
+const pc=new THREE.Group();pc.position.set(2.2,1.08,-2.9);S.add(pc);
+B(1.8,.08,.75,mChrome,0,0,0,pc);B(1.8,.04,.75,M({color:0xf4f0e8,roughness:.3}),0,.14,0,pc);
+const glass=M({color:0xcfe6ee,transparent:true,opacity:.18,roughness:.05,metalness:.2});B(1.8,.55,.75,glass,0,.4,0,pc);B(1.82,.04,.77,mChrome,0,.7,0,pc);
+for(let i=0;i<5;i++){const c=new THREE.Mesh(new THREE.TorusGeometry(.1,.045,10,18,Math.PI*1.4),M({color:0xd9993a,roughness:.55}));c.position.set(-.7+i*.34,.22,-.1);c.rotation.x=Math.PI/2;pc.add(c)}
+for(let i=0;i<4;i++){Cy(.12,.12,.09,M({color:i%2?0xf5dcc0:0x6a3b2a,roughness:.6}),-.6+i*.4,.2,.18,pc,S,20);Cy(.06,.06,.05,M({color:0xc0394a}),-.6+i*.4,.27,.18,pc,S,14)}
+// chalkboard menu
+const mc=document.createElement('canvas');mc.width=1024;mc.height=768;const mg=mc.getContext('2d'),mt=new THREE.CanvasTexture(mc);mt.encoding=THREE.sRGBEncoding;mt.anisotropy=8;
+function drawMenu(){const d=T[lang],g=mg;g.fillStyle='#1f2a26';g.fillRect(0,0,1024,768);for(let i=0;i<500;i++){g.fillStyle=`rgba(255,255,255,${rnd(.01,.05)})`;g.fillRect(rnd(0,1024),rnd(0,768),rnd(20,120),rnd(2,6))}
+g.fillStyle='#f3ead6';g.textAlign='center';g.font='bold 78px Georgia';g.fillText(d.menu[0],512,110);g.strokeStyle='#e0a458';g.lineWidth=3;g.beginPath();g.moveTo(200,140);g.lineTo(824,140);g.stroke();
+g.font='50px Georgia';for(let i=1;i<8;i++){const y=130+i*72;g.textAlign='left';g.fillText(d.menu[i],110,y+60);g.textAlign='right';g.fillText(price[i-1]+' '+d.cur,914,y+60);g.fillStyle='rgba(243,234,214,.3)';for(let x=0;x<8;x++)g.fillRect(430+x*18,y+55,6,3);g.fillStyle='#f3ead6'}mt.needsUpdate=true}
+B(2.6,2,.12,M({color:0x4a2f1c,roughness:.5}),4.9,2.1,-4.85);const bm=new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.8),new THREE.MeshStandardMaterial({map:mt,roughness:.9}));bm.position.set(4.9,2.1,-4.78);S.add(bm);
+// furniture
+function chair(x,z,ry){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;S.add(g);B(.46,.05,.46,mWood,0,.46,0,g);B(.46,.5,.04,mWood,0,.74,-.21,g);[[-.2,-.2],[.2,-.2],[-.2,.2],[.2,.2]].forEach(p=>B(.04,.46,.04,mDark,p[0],.23,p[1],g))}
+function cup(x,y,z,p=S){Cy(.05,.035,.065,mCream,x,y+.033,z,p,16);Cy(.043,.043,.01,M({color:0x3a1c0c,roughness:.2}),x,y+.062,z,p,16);Cy(.08,.08,.01,mCream,x,y+.005,z,p,20)}
+function table(x,z){Cy(.5,.5,.05,mWood,x,.76,z);Cy(.04,.04,.74,mBlack,x,.37,z);Cy(.25,.28,.04,mBlack,x,.02,z);cup(x-.15,.785,z+.05);cup(x+.18,.785,z-.1);Cy(.03,.03,.14,M({color:0x88b0c8,transparent:true,opacity:.5}),x,.86,z,S,10)}
+table(4.6,2);chair(3.9,2,Math.PI/2);chair(5.3,2,-Math.PI/2);table(2.2,3.4);chair(2.2,2.7,0);chair(2.2,4.1,Math.PI);table(5.8,.3);chair(5.1,.3,Math.PI/2);
+// window bar table
+B(.5,.05,3.6,mWood,6.65,1.05,1.2);for(let i=0;i<3;i++){Cy(.2,.2,.04,mBlack,6.2,.5,i*1.2+.2,S);Cy(.2,.2,.04,M({color:0xb04a38,roughness:.6}),6.2,.52,i*1.2+.2,S);Cy(.03,.03,.5,mBlack,6.2,.25,i*1.2+.2,S,10)}cup(6.65,1.075,.6);cup(6.65,1.075,1.9);
+// sofa corner
+const sf=new THREE.Group();sf.position.set(-5.6,0,2.6);sf.rotation.y=Math.PI/2;S.add(sf);const mS=M({color:0x7a4a30,roughness:.85});
+B(2.4,.35,.95,mS,0,.3,0,sf);B(2.4,.7,.25,mS,0,.7,-.42,sf);B(.25,.55,.95,mS,-1.2,.5,0,sf);B(.25,.55,.95,mS,1.2,.5,0,sf);for(let i=0;i<2;i++)B(1.0,.14,.8,M({color:0x8d5a3b,roughness:.9}),-.5+i*1,.55,.05,sf);
+B(.5,.5,.14,M({color:0xd8a24c,roughness:.9}),.8,.75,-.2,sf).rotation.z=.3;B(.5,.45,.14,M({color:0x3d6a62,roughness:.9}),-.8,.75,-.2,sf).rotation.z=-.25;
+B(1.3,.1,.6,mWood,-3.7,.25,2.6).rotation.y=0;B(.7,.04,.5,mWood,-3.7,.15,2.6);
+// bookshelf
+B(.4,2.4,2.4,mDark,-6.78,1.2,0);for(let r=0;r<4;r++){B(.3,.04,2.3,mWood,-6.7,.4+r*.55,0);for(let i=0;i<14;i++)B(.2,.36-rnd(0,.08),.1,M({color:new THREE.Color().setHSL(rnd(0,1),.35,.35)}),-6.7,.6+r*.55,-1.05+i*.15)}
+// plants
+function plant(x,z,s=1){Cy(.22*s,.17*s,.4*s,M({color:0xb86a45,roughness:.7}),x,.2*s,z);for(let i=0;i<14;i++){const l=new THREE.Mesh(new THREE.SphereGeometry(.2*s,10,8),mLeaf);l.scale.set(.6,1.3,.3);l.position.set(x+rnd(-.2,.2)*s,.8*s+rnd(0,.5)*s,z+rnd(-.2,.2)*s);l.rotation.set(rnd(-.5,.5),rnd(0,6),rnd(-.6,.6));l.castShadow=true;S.add(l)}}
+plant(-6.3,-4.3,1.4);plant(6.4,-4.4,1.1);plant(6.4,4.4,1.5);plant(-6.3,4.3,1.1);
+// door
+B(1.3,2.5,.08,M({color:0x3f2616,roughness:.5}),-2.5,1.25,4.96);B(.9,1.9,.04,new THREE.MeshBasicMaterial({color:0x8fb2c8}),-2.5,1.4,4.93);Cy(.025,.025,.3,mBrass,-2.0,1.2,4.9).rotation.x=0;
+// pendants & lights
+const lamps=[[-3,-1],[0,-1],[3,-1],[-3,2.5],[3,3]];
+const mLamp=M({color:0x222222,roughness:.4,metalness:.7,emissive:0xffb050,emissiveIntensity:0});
+lamps.forEach((p,i)=>{Cy(.01,.01,1,mBlack,p[0],3.2,p[1],S,6);const c=new THREE.Mesh(new THREE.ConeGeometry(.28,.28,24,1,true),M({color:0x1b1b1b,metalness:.8,roughness:.3,side:THREE.DoubleSide}));c.position.set(p[0],2.62,p[1]);S.add(c);const b=new THREE.Mesh(new THREE.SphereGeometry(.08,12,10),new THREE.MeshBasicMaterial({color:0xffd9a0}));b.position.set(p[0],2.55,p[1]);S.add(b);
+ const L=new THREE.PointLight(0xffb868,i<1?.9:.7,7,1.6);L.position.set(p[0],2.5,p[1]);if(i==1){L.castShadow=true;L.shadow.mapSize.set(1024,1024);L.shadow.bias=-.001}S.add(L)});
+S.add(new THREE.HemisphereLight(0xffe3c0,0x3a2418,.55));
+const sun=new THREE.DirectionalLight(0xffd9a0,1.1);sun.position.set(12,5,2);sun.target.position.set(0,0,1);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-9,right:9,top:6,bottom:-6,near:1,far:30});sun.shadow.bias=-.0006;S.add(sun,sun.target);
+const wl=new THREE.PointLight(0xffd9a0,.8,6);wl.position.set(6,1.9,1.2);S.add(wl);
+// steam particles
+const sp=[];for(let i=0;i<14;i++){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:tex(64,64,(g)=>{const r=g.createRadialGradient(32,32,2,32,32,30);r.addColorStop(0,'rgba(255,255,255,.5)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64)}),transparent:true,depthWrite:false}));m.userData.t=Math.random();S.add(m);sp.push(m)}
+// neon sign
+const nc=document.createElement('canvas');nc.width=512;nc.height=192;{const g=nc.getContext('2d');g.font='italic 120px Georgia';g.textAlign='center';g.shadowColor='#ff8a30';g.shadowBlur=34;g.strokeStyle='#ffd9a0';g.lineWidth=5;for(let i=0;i<3;i++)g.strokeText('Coffee',256,128)}
+const nt=new THREE.CanvasTexture(nc);nt.encoding=THREE.sRGBEncoding;
+const neon=new THREE.Mesh(new THREE.PlaneGeometry(2.4,.9),new THREE.MeshBasicMaterial({map:nt,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));neon.position.set(-3.6,3.15,-4.96);S.add(neon);
+const nl=new THREE.PointLight(0xff8a30,1,5);nl.position.set(-3.6,3.1,-4.3);S.add(nl);
+// glow, halos, shafts, dust
+const glowT=tex(64,64,g=>{const r=g.createRadialGradient(32,32,1,32,32,31);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64)});
+lamps.forEach(p=>{const h=new THREE.Sprite(new THREE.SpriteMaterial({map:glowT,color:0xffb060,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false}));h.scale.setScalar(1.4);h.position.set(p[0],2.5,p[1]);S.add(h)});
+const shT=tex(64,256,g=>{const r=g.createLinearGradient(0,0,0,256);r.addColorStop(0,'rgba(255,225,170,.0)');r.addColorStop(.15,'rgba(255,225,170,.22)');r.addColorStop(1,'rgba(255,225,170,0)');g.fillStyle=r;g.fillRect(0,0,64,256)});
+[.1,1.2,2.3].forEach(z=>{const gp=new THREE.Group();gp.rotation.z=.8;gp.position.set(4.9,.98,z);const m=new THREE.Mesh(new THREE.PlaneGeometry(.9,5.5),new THREE.MeshBasicMaterial({map:shT,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));m.rotation.y=Math.PI/2;gp.add(m);S.add(gp)});
+const DN=320,dp=new Float32Array(DN*3);for(let i=0;i<DN;i++){dp[i*3]=rnd(-6,6.8);dp[i*3+1]=rnd(.2,3.5);dp[i*3+2]=rnd(-4.5,4.5)}
+const dg=new THREE.BufferGeometry();dg.setAttribute('position',new THREE.BufferAttribute(dp,3));
+const dust=new THREE.Points(dg,new THREE.PointsMaterial({size:.05,map:glowT,color:0xffd9a0,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false}));S.add(dust);
+// bar stools
+for(let i=0;i<5;i++){const x=-3.4+i*1.45,z=-1.95;Cy(.2,.19,.07,M({color:0x3a2418,roughness:.5}),x,.78,z,S,24);Cy(.025,.025,.7,mBlack,x,.4,z,S,10);Cy(.18,.2,.03,mBlack,x,.02,z,S,24);const r=new THREE.Mesh(new THREE.TorusGeometry(.13,.01,8,24),mBrass);r.rotation.x=Math.PI/2;r.position.set(x,.3,z);S.add(r)}
+// rug
+const rugT=tex(512,384,(g,w,h)=>{g.fillStyle='#6b2f25';g.fillRect(0,0,w,h);for(let i=0;i<7;i++){g.strokeStyle=['#d8b27a','#2f4a45','#c4833f'][i%3];g.lineWidth=6;g.strokeRect(14+i*14,14+i*10,w-28-i*28,h-28-i*20)}for(let i=0;i<4000;i++){g.fillStyle='rgba(255,255,255,'+rnd(0,.05)+')';g.fillRect(rnd(0,w),rnd(0,h),2,2)}});
+const rug=new THREE.Mesh(new THREE.PlaneGeometry(3.4,2.5),M({map:rugT,roughness:1}));rug.rotation.x=-Math.PI/2;rug.position.set(-4.3,.012,2.6);rug.receiveShadow=true;S.add(rug);
+// framed art
+[[1.9,'#c4833f'],[2.6,'#3d6a62'],[3.3,'#b04a38']].forEach(a=>{B(.04,.85,.62,mDark,-6.97,1.95,a[0]);const t=tex(128,160,(g,w,h)=>{g.fillStyle='#efe3cc';g.fillRect(0,0,w,h);g.fillStyle=a[1];g.beginPath();g.arc(64,70,38,0,7);g.fill();g.fillStyle='rgba(30,20,12,.8)';g.fillRect(20,128,88,6);g.fillRect(36,140,56,4)});const p=new THREE.Mesh(new THREE.PlaneGeometry(.52,.74),new THREE.MeshStandardMaterial({map:t,roughness:.8}));p.position.set(-6.945,1.95,a[0]);p.rotation.y=Math.PI/2;S.add(p)});
+// ---- detail pass ----
+// wooden ceiling
+{const t=woodT.clone();t.needsUpdate=true;t.repeat.set(5,4);ce.material.map=t;ce.material.color.set(0x7a5538);ce.material.needsUpdate=true}
+// baseboards
+B(14,.14,.05,mDark,0,.07,-4.97);B(14,.14,.05,mDark,0,.07,4.97);B(.05,.14,10,mDark,-6.97,.07,0);B(.05,.14,10,mDark,6.97,.07,0);
+// view outside the window
+const outT=tex(512,320,(g,w,h)=>{const s=g.createLinearGradient(0,0,0,h);s.addColorStop(0,'#ffb877');s.addColorStop(.6,'#ffe0a8');s.addColorStop(1,'#b7c58a');g.fillStyle=s;g.fillRect(0,0,w,h);g.fillStyle='rgba(120,80,60,.75)';for(let i=0;i<5;i++)g.fillRect(i*110+20,h-140,70,100);g.fillStyle='rgba(60,75,40,.9)';for(let i=0;i<9;i++){const x=i*60+rnd(-10,10);g.beginPath();g.arc(x,h-85,rnd(35,60),0,7);g.fill();g.fillRect(x-4,h-85,8,70)}g.fillStyle='rgba(90,70,60,.8)';g.fillRect(0,h-40,w,40)});
+win.material.map=outT;win.material.color.set(0xffffff);win.material.needsUpdate=true;
+// string lights
+for(let i=0;i<=16;i++){const t=i/16,b=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),new THREE.MeshBasicMaterial({color:0xffe2a0}));b.position.set(-6.8+t*5.6,3.45-Math.sin(t*Math.PI)*.35,4.4);S.add(b);if(i%2==0){const h=new THREE.Sprite(new THREE.SpriteMaterial({map:glowT,color:0xffc070,transparent:true,opacity:.7,blending:THREE.AdditiveBlending,depthWrite:false}));h.scale.setScalar(.38);h.position.copy(b.position);S.add(h)}}
+// hanging plants
+function hang(x,z){Cy(.01,.01,1.1,mBlack,x,3.25,z,S,6);Cy(.2,.14,.22,M({color:0xb86a45,roughness:.7}),x,2.6,z);for(let i=0;i<22;i++){const l=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),mLeaf);l.scale.set(.5,1.4,.3);const a=rnd(0,6.28),r=rnd(.05,.28);l.position.set(x+Math.cos(a)*r,2.55-rnd(0,.7),z+Math.sin(a)*r);l.rotation.set(rnd(-.5,.5),a,rnd(-.4,.4));l.castShadow=true;S.add(l)}}
+hang(6.2,-1.2);hang(6.2,3.4);
+// floor lamp
+{const x=-5.2,z=4.3;Cy(.15,.17,.03,mBlack,x,.015,z);Cy(.015,.015,1.5,mBrass,x,.78,z,S,8);const sh=new THREE.Mesh(new THREE.CylinderGeometry(.16,.26,.3,20,1,true),new THREE.MeshStandardMaterial({color:0xf0d9a8,emissive:0xffb060,emissiveIntensity:.9,side:THREE.DoubleSide}));sh.position.set(x,1.6,z);S.add(sh);const h=new THREE.Sprite(new THREE.SpriteMaterial({map:glowT,color:0xffb060,transparent:true,opacity:.6,blending:THREE.AdditiveBlending,depthWrite:false}));h.scale.setScalar(1.5);h.position.set(x,1.55,z);S.add(h)}
+// bean sacks
+for(let i=0;i<3;i++){const x=-6.1+i*.5,z=-4.1+(i%2)*.35;Cy(.24,.28,.7,M({color:0xb59468,roughness:1}),x,.35,z,S,14);Cy(.2,.2,.05,M({color:0x6b4a2a,roughness:1}),x,.72,z,S,14)}
+// register
+B(.36,.14,.32,mBlack,-3.6,1.15,-2.9);const sc=B(.26,.18,.03,M({color:0x203a30,emissive:0x2a6a50,emissiveIntensity:.7}),-3.6,1.32,-2.97);sc.rotation.x=-.3;B(.3,.02,.26,mBrass,-3.6,1.23,-2.82);
+// pour-over station
+Cy(.1,.14,.2,mChrome,-2.8,1.18,-2.9,S,20);Cy(.025,.02,.14,mChrome,-2.68,1.26,-2.9,S,8).rotation.z=-1;
+Cy(.07,.07,.2,glass,-2.3,1.18,-2.8,S,16);Cy(.08,.03,.1,mCream,-2.3,1.33,-2.8,S,16);
+// latte cups with art
+function latte(x,z){cup(x,1.08,z);const t=tex(64,64,g=>{g.fillStyle='#8a5530';g.fillRect(0,0,64,64);g.fillStyle='#f3e2c4';g.beginPath();g.moveTo(32,16);g.bezierCurveTo(10,10,8,38,32,52);g.bezierCurveTo(56,38,54,10,32,16);g.fill()});const d=new THREE.Mesh(new THREE.CircleGeometry(.043,20),new THREE.MeshStandardMaterial({map:t,roughness:.3}));d.rotation.x=-Math.PI/2;d.position.set(x,1.1485,z);S.add(d)}
+latte(-.15,-2.55);latte(.05,-2.5);
+// tip jar
+Cy(.07,.07,.16,glass,1.0,1.17,-2.7,S,16);Cy(.075,.075,.02,mBrass,1.0,1.26,-2.7,S,16);
+// camera stops [pos, target]
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const stops=[[V(.5,1.75,4.6),V(.3,1.5,-3)],[V(3.6,1.8,-.6),V(4.7,2,-4.8)],[V(-.9,1.75,-.5),V(-1.3,1.4,-2.9)],[V(2.2,1.9,-1.1),V(2.2,1.15,-2.9)],[V(-2.6,1.7,1.6),V(-5.6,.7,2.6)],[V(3.8,1.65,3.6),V(6.8,1.4,1.3)]];
+const cp=stops[0][0].clone(),ct=stops[0][1].clone();let fp=cp.clone(),ft=ct.clone(),tp=cp.clone(),tt=ct.clone(),t0=0;const mouse={x:0,y:0};
+addEventListener('pointermove',e=>{mouse.x=e.clientX/innerWidth-.5;mouse.y=e.clientY/innerHeight-.5});
+function go(i){idx=(i+stops.length)%stops.length;fp.copy(cp);ft.copy(ct);tp=stops[idx][0];tt=stops[idx][1];t0=performance.now();render()}
+function render(){const s=T[lang].s[idx],p=document.getElementById('panel');p.classList.add('h');setTimeout(()=>{cn.textContent='0'+(idx+1);pk.textContent=s[0];pt.textContent=s[1];pp.textContent=s[2];ch.innerHTML=CH[lang][idx].map(x=>'<span>'+x+'</span>').join('');p.classList.remove('h')},350);
+ dots.innerHTML='';T[lang].s.forEach((x,i)=>{const b=document.createElement('button');b.className=i==idx?'on':'';b.innerHTML='<span class="l">'+x[3]+'</span><i></i>';b.onclick=()=>go(i);dots.appendChild(b)});document.documentElement.lang=lang;drawMenu()}
+prev.onclick=()=>go(idx-1);next.onclick=()=>go(idx+1);
+addEventListener('keydown',e=>{if(e.key=='ArrowRight'||e.key=='ArrowDown')go(idx+1);if(e.key=='ArrowLeft'||e.key=='ArrowUp')go(idx-1)});
+document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>{lang=b.dataset.l;document.querySelectorAll('.lang button').forEach(x=>x.classList.toggle('on',x==b));render()});
+['wheel','touchmove'].forEach(ev=>addEventListener(ev,e=>e.preventDefault(),{passive:false}));
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+function loop(now){requestAnimationFrame(loop);const k=Math.min((now-t0)/2600,1),e=ease(k);cp.lerpVectors(fp,tp,e);ct.lerpVectors(ft,tt,e);
+ C.position.set(cp.x+mouse.x*.25,cp.y-mouse.y*.12+Math.sin(now/2200)*.015+Math.sin(e*Math.PI)*.3,cp.z);C.lookAt(ct);
+ sp.forEach(s=>{s.userData.t=(s.userData.t+.004)%1;const t=s.userData.t;s.position.set(-1.3+Math.sin(t*9+s.id)*.05,1.75+t*.6,-2.5);s.scale.setScalar(.1+t*.25);s.material.opacity=(1-t)*.35});
+ const q=dg.attributes.position.array;for(let i=0;i<DN;i++){q[i*3+1]+=.0007;q[i*3]+=Math.sin(now/3000+i)*.0004;if(q[i*3+1]>3.5)q[i*3+1]=.2}dg.attributes.position.needsUpdate=true;
+ R.render(S,C)}
+cp.set(3,3.2,10);ct.set(0,1.6,-3);render();go(0);requestAnimationFrame(loop);setTimeout(()=>{load.style.opacity=0;setTimeout(()=>load.remove(),1000)},400);
+</script></body></html>
